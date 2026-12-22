@@ -3,4 +3,9 @@
  * DO NOT EDIT manually
  */
 
-export const controllers = {}
+export const controllers = {
+  Auth: () => import('#controllers/auth_controller'),
+  Categories: () => import('#controllers/categories_controller'),
+  Notes: () => import('#controllers/notes_controller'),
+  Reminders: () => import('#controllers/reminders_controller'),
+}
