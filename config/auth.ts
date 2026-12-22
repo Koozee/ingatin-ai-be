@@ -3,7 +3,7 @@ import { sessionGuard, sessionUserProvider } from '@adonisjs/auth/session'
 import { tokensGuard, tokensUserProvider } from '@adonisjs/auth/access_tokens'
 import type { InferAuthEvents, Authenticators, GuardContract } from '@adonisjs/auth/types'
 import type { HttpContext } from '@adonisjs/core/http'
-import type { IUser } from '#models/user'
+import type { UserAttributes } from '#models/user'
 
 const authConfig = defineConfig({
   default: 'api',
@@ -27,11 +27,11 @@ const authConfig = defineConfig({
 
 export default authConfig
 
-export interface MongooseGuard extends GuardContract<IUser> {
-  user?: IUser
-  getUserOrFail(): IUser
-  authenticate(): Promise<IUser>
-  authenticateUsing(): Promise<IUser>
+export interface MongooseGuard extends GuardContract<UserAttributes> {
+  user?: UserAttributes
+  getUserOrFail(): UserAttributes
+  authenticate(): Promise<UserAttributes>
+  authenticateUsing(): Promise<UserAttributes>
 }
 
 export type MongooseGuardFactory = (ctx: HttpContext) => MongooseGuard

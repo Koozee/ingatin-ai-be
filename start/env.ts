@@ -26,5 +26,18 @@ export default await Env.create(new URL('../', import.meta.url), {
   SESSION_DRIVER: Env.schema.enum(['cookie', 'memory'] as const),
 
   // Database
-  MONGO_URI: Env.schema.string(),
+  MONGODB_URI: Env.schema.string(),
+
+  // Auth & Frontend
+  JWT_SECRET: Env.schema.secret(),
+  JWT_EXPIRES_IN: Env.schema.string(),
+  FRONTEND_URL: Env.schema.string({ format: 'url', tld: false }),
+
+  // AI Provider (Google Gemini)
+  GEMINI_API_KEY: Env.schema.secret(),
+  GEMINI_MODEL: Env.schema.string(),
+
+  // WhatsApp Baileys
+  WA_SESSION_DIR: Env.schema.string(),
+  ENABLE_WA_BOT: Env.schema.boolean(),
 })

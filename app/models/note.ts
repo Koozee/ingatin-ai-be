@@ -1,43 +1,78 @@
-import mongoose, { Document, Types } from "mongoose"
+import mongoose, { Schema, type HydratedDocument, type Model, type Types } from 'mongoose'
 
-export interface ITokens extends Document {
-   userId: Types.ObjectId,
-   uniqueCode: string,
-   createdAt: Date,
+export type NoteSource = 'whatsapp' | 'web'
+
+export interface NoteAttributes {
+  userId: Types.ObjectId
+  title: string
+  content: string
+  rawMessage: string
+  category: string
+  tags: string[]
+  source: NoteSource
+  isArchived: boolean
+  createdAt: Date
+  updatedAt: Date
 }
 
-export interface INote extends Document {
-   userId: Types.ObjectId,
-   originalText: string,
-   taskName: string,
-   category: string,
-   dueDate: Date,
-   status: string,
-   isNotified: boolean,
-   createdAt: Date,
-   updatedAt: Date,
-}
+export type NoteDocument = HydratedDocument<NoteAttributes>
 
-export interface INoteModel extends mongoose.Model<INote> {
-    createNote(userId: Types.ObjectId): Promise<INote>
-    findNote(userId: Types.ObjectId): Promise<INote>
-    deleteNote(uniqueCode: string): Promise<void>
-}
-
-const noteSchema = new mongoose.Schema({
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  originalText: { type: String, required: true },
-  taskName: { type: String, required: true },    
-  category: { type: String, default: 'Uncategorized' }, 
-  dueDate: { type: Date, default: null },
-  status: { 
-    type: String, 
-    enum: ['pending', 'completed', 'cancelled'], 
-    default: 'pending' 
+const noteSchema = new Schema<NoteAttributes>(
+  {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    content: {
+      type: String,
+      required: true,
+    },
+    rawMessage: {
+      type: String,
+      default: '',
+    },
+    category: {
+      type: String,
+      default: 'Pribadi',
+      trim: true,
+      index: true,
+    },
+    tags: {
+      type: [
+        {
+          type: String,
+          lowercase: true,
+          trim: true,
+        },
+      ],
+      default: [],
+    },
+    source: {
+      type: String,
+      enum: ['whatsapp', 'web'],
+      default: 'whatsapp',
+    },
+    isArchived: {
+      type: Boolean,
+      default: false,
+    },
   },
-  isNotified: { type: Boolean, default: false },
-  createdAt: { type: Date, default: Date.now },
-  updatedAt: { type: Date, default: Date.now }
-});
+  {
+    timestamps: true,
+  }
+)
 
-export const Note = mongoose.model<INote, INoteModel>('Note', noteSchema)
+noteSchema.index({ userId: 1, createdAt: -1 })
+noteSchema.index({ title: 'text', content: 'text' })
+
+export const Note: Model<NoteAttributes> =
+  (mongoose.models.Note as Model<NoteAttributes>) ||
+  mongoose.model<NoteAttributes>('Note', noteSchema)
+
+export default Note

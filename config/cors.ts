@@ -1,5 +1,7 @@
-import app from '@adonisjs/core/services/app'
+import env from '#start/env'
 import { defineConfig } from '@adonisjs/cors'
+
+const frontendUrl = env.get('FRONTEND_URL').replace(/\/+$/, '')
 
 /**
  * Configuration options to tweak the CORS policy. The following
@@ -14,11 +16,9 @@ const corsConfig = defineConfig({
   enabled: true,
 
   /**
-   * In development, allow every origin to simplify local front/backend setup.
-   * In production, keep an explicit allowlist (empty by default, so no
-   * cross-origin browser access is allowed until configured).
+   * Allow requests from the configured frontend origin.
    */
-  origin: app.inDev ? true : [],
+  origin: [frontendUrl],
 
   /**
    * HTTP methods accepted for cross-origin requests.
