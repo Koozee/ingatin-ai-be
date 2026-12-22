@@ -1,2 +1,6 @@
 /* eslint-disable prettier/prettier */
-export interface ApiDefinition {}
+import type { routes } from './index.ts'
+
+export interface ApiDefinition {
+
+}

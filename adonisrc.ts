@@ -53,7 +53,7 @@ export default defineConfig({
     () => import('@adonisjs/cors/cors_provider'),
     () => import('@adonisjs/auth/auth_provider'),
     () => import('#providers/api_provider'),
-    () => import('#providers/mongo_provider'),
+    () => import('#providers/app_provider'),
   ],
 
   /*
