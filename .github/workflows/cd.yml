@@ -73,12 +73,17 @@ jobs:
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
-          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          if [ -n "$SSH_PORT" ]; then
+            ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          else
+            ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          fi
 
       - name: Sync build output to server
         env:
@@ -87,12 +92,18 @@ jobs:
           SSH_PORT: ${{ secrets.SSH_PORT }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
-          ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" "mkdir -p '${DEPLOY_PATH}/storage/baileys_auth'"
+          SSH_CMD=(ssh -i ~/.ssh/id_deploy)
+          RSYNC_SSH="ssh -i ~/.ssh/id_deploy"
+          if [ -n "$SSH_PORT" ]; then
+            SSH_CMD+=(-p "$SSH_PORT")
+            RSYNC_SSH="${RSYNC_SSH} -p ${SSH_PORT}"
+          fi
+          "${SSH_CMD[@]}" "${SSH_USER}@${SSH_HOST}" "mkdir -p '${DEPLOY_PATH}/storage/baileys_auth'"
           rsync -az --delete \
             --exclude='.env' \
             --exclude='storage/' \
             --exclude='node_modules/' \
-            -e "ssh -i ~/.ssh/id_deploy -p ${SSH_PORT}" \
+            -e "$RSYNC_SSH" \
             build/ "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH}/"
 
       - name: Install production deps, restart app, and verify health
@@ -102,9 +113,13 @@ jobs:
           SSH_PORT: ${{ secrets.SSH_PORT }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
           APP_RESTART_CMD: ${{ vars.APP_RESTART_CMD }}
-          APP_PORT: ${{ vars.APP_PORT }}
+          APP_PORT: ${{ secrets.APP_PORT }}
         run: |
-          ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_PATH" "$APP_PORT" "$APP_RESTART_CMD" <<'EOF'
+          SSH_CMD=(ssh -i ~/.ssh/id_deploy)
+          if [ -n "$SSH_PORT" ]; then
+            SSH_CMD+=(-p "$SSH_PORT")
+          fi
+          "${SSH_CMD[@]}" "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_PATH" "$APP_PORT" "$APP_RESTART_CMD" <<'EOF'
           set -euo pipefail
 
           DEPLOY_PATH="$1"
@@ -121,6 +136,15 @@ jobs:
 
           if [ ! -f ".env" ]; then
             echo "Error: ${DEPLOY_PATH}/.env not found. Create it on the server before deploying." >&2
+            exit 1
+          fi
+
+          if [ -z "$APP_PORT" ]; then
+            APP_PORT="$(grep -E '^PORT=' .env | tail -n1 | cut -d'=' -f2- | tr -d "'\"" | tr -d '\r')"
+          fi
+
+          if [ -z "$APP_PORT" ]; then
+            echo "Error: APP_PORT secret or PORT entry in .env is required for health check." >&2
             exit 1
           fi
 
