@@ -101,7 +101,7 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
-          APP_RESTART_CMD: ${{ vars.APP_RESTART_CMD || '' }}
+          APP_RESTART_CMD: ${{ vars.APP_RESTART_CMD }}
           APP_PORT: ${{ vars.APP_PORT }}
         run: |
           ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_PATH" "$APP_PORT" "$APP_RESTART_CMD" <<'EOF'
