@@ -124,12 +124,12 @@ jobs:
           if [ -n "$SSH_PORT" ]; then
             SSH_CMD+=(-p "$SSH_PORT")
           fi
-          "${SSH_CMD[@]}" "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_PATH" "$APP_PORT" "$APP_RESTART_CMD" <<'EOF'
+          REMOTE_ENV="DEPLOY_PATH=$(printf '%q' "$DEPLOY_PATH") APP_PORT=$(printf '%q' "$APP_PORT") RESTART_CMD=$(printf '%q' "$APP_RESTART_CMD")"
+          "${SSH_CMD[@]}" "${SSH_USER}@${SSH_HOST}" "${REMOTE_ENV} bash -s" <<'EOF'
           set -euo pipefail
 
-          DEPLOY_PATH="$1"
-          APP_PORT="$2"
-          RESTART_CMD="$3"
+          APP_PORT="${APP_PORT:-}"
+          RESTART_CMD="${RESTART_CMD:-}"
 
           export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
           if [ -s "$HOME/.nvm/nvm.sh" ]; then
