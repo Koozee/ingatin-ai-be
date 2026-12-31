@@ -79,10 +79,15 @@ jobs:
           chmod 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
+          tailscale ping -c 3 --timeout=5s "$SSH_HOST"
           if [ -n "$SSH_PORT" ]; then
-            ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+            ssh-keyscan -T 15 -p "$SSH_PORT" -H "$SSH_HOST" > ~/.ssh/known_hosts
           else
-            ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+            ssh-keyscan -T 15 -H "$SSH_HOST" > ~/.ssh/known_hosts
+          fi
+          if [ ! -s ~/.ssh/known_hosts ]; then
+            echo "Error: ssh-keyscan returned no host keys (check SSH_HOST, SSH_PORT, and firewall)." >&2
+            exit 1
           fi
 
       - name: Sync build output to server
@@ -92,8 +97,8 @@ jobs:
           SSH_PORT: ${{ secrets.SSH_PORT }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
-          SSH_CMD=(ssh -i ~/.ssh/id_deploy)
-          RSYNC_SSH="ssh -i ~/.ssh/id_deploy"
+          SSH_CMD=(ssh -i ~/.ssh/id_deploy -o ConnectTimeout=15)
+          RSYNC_SSH="ssh -i ~/.ssh/id_deploy -o ConnectTimeout=15"
           if [ -n "$SSH_PORT" ]; then
             SSH_CMD+=(-p "$SSH_PORT")
             RSYNC_SSH="${RSYNC_SSH} -p ${SSH_PORT}"
@@ -115,7 +120,7 @@ jobs:
           APP_RESTART_CMD: ${{ vars.APP_RESTART_CMD }}
           APP_PORT: ${{ secrets.APP_PORT }}
         run: |
-          SSH_CMD=(ssh -i ~/.ssh/id_deploy)
+          SSH_CMD=(ssh -i ~/.ssh/id_deploy -o ConnectTimeout=15)
           if [ -n "$SSH_PORT" ]; then
             SSH_CMD+=(-p "$SSH_PORT")
           fi
